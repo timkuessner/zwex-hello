@@ -13,7 +13,7 @@ defaults:
     shell: bash
 
 env:
-  TOOL_NAME: hello^
+  TOOL_NAME: hello
   TOOL_DESCRIPTION: "Test tool: prints hello and its arguments"
   TOOL_LICENSE: "MIT"
 
