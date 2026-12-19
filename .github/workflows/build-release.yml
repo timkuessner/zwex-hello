@@ -1,0 +1,168 @@
+name: Build release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TOOL_NAME: hello
+  TOOL_DESCRIPTION: "Test tool: prints hello and its arguments"
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux-x86_64
+            asset: hello-linux-x86_64
+
+          - runner: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+            platform: linux-aarch64
+            asset: hello-linux-aarch64
+
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            platform: windows-x86_64
+            asset: hello-windows-x86_64.exe
+
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            platform: windows-aarch64
+            asset: hello-windows-aarch64.exe
+
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            platform: macos-x86_64
+            asset: hello-macos-x86_64
+
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            platform: macos-aarch64
+            asset: hello-macos-aarch64
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -euo pipefail
+
+          case "$RUNNER_OS" in
+            macOS)   export MACOSX_DEPLOYMENT_TARGET=11.0 ;;
+            Windows) export RUSTFLAGS="-C target-feature=+crt-static" ;;
+          esac
+
+          cargo build --release --target "$TARGET"
+
+          mkdir -p dist
+          SOURCE="target/$TARGET/release/$TOOL_NAME"
+          if [[ "$ASSET" == *.exe ]]; then SOURCE="$SOURCE.exe"; fi
+          cp "$SOURCE" "dist/$ASSET"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tool-${{ matrix.platform }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    name: Publish zwex.json and release
+    needs: build
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: tool-*
+          path: dist
+          merge-multiple: true
+
+      - name: Generate zwex.json
+        run: |
+          set -euo pipefail
+
+          VERSION="${GITHUB_REF_NAME#v}"
+          ARTIFACTS='{}'
+
+          add_artifact() {
+            local hash
+            hash="$(sha256sum "dist/$2" | awk '{print $1}')"
+            ARTIFACTS="$(jq --arg p "$1" --arg f "$2" --arg h "$hash" \
+              --arg u "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$2" \
+              '. + {($p): {file: $f, url: $u, format: "binary", sha256: $h}}' <<< "$ARTIFACTS")"
+          }
+
+          add_artifact linux-x86_64 hello-linux-x86_64
+          add_artifact linux-aarch64 hello-linux-aarch64
+          add_artifact windows-x86_64 hello-windows-x86_64.exe
+          add_artifact windows-aarch64 hello-windows-aarch64.exe
+          add_artifact macos-x86_64 hello-macos-x86_64
+          add_artifact macos-aarch64 hello-macos-aarch64
+
+          jq -n \
+            --arg name "$TOOL_NAME" \
+            --arg version "$VERSION" \
+            --arg description "$TOOL_DESCRIPTION" \
+            --argjson artifacts "$ARTIFACTS" \
+            '{schema: 1,
+              name: $name,
+              version: $version,
+              description: $description,
+              license: "MIT",
+              entrypoint: {runtime: "native", path: $name},
+              artifacts: $artifacts}' > zwex.json
+
+          cat zwex.json
+
+      - name: Commit zwex.json and move the tag
+        run: |
+          set -euo pipefail
+
+          git config user.name "zwex-release-bot"
+          git config user.email "actions@github.com"
+
+          git add zwex.json
+          git commit -m "Update zwex.json for ${GITHUB_REF_NAME}"
+
+          git tag -f "$GITHUB_REF_NAME"
+
+          git push origin main
+          git push origin -f "$GITHUB_REF_NAME"
+
+      - name: Create GitHub release with the assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "Release ${GITHUB_REF_NAME}" \
+            --generate-notes
