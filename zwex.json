@@ -13,37 +13,37 @@
       "file": "hello-linux-x86_64",
       "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-linux-x86_64",
       "format": "binary",
-      "sha256": "9ebabcd73de20eda68fc520815666136f1d9b749afc71aa6ee1f3cd145ddc1c4"
+      "sha256": "a9bf4cf0f7aa0ca67db2c07ae9505f48f9d5fc588b944084f14d64394e4ac9f4"
     },
     "linux-aarch64": {
       "file": "hello-linux-aarch64",
       "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-linux-aarch64",
       "format": "binary",
-      "sha256": "f3bc15f6269fa7c0d4ff2b5898164c8359c98719257c913d311f7bb46d49d934"
-    },
-    "windows-x86_64": {
-      "file": "hello-windows-x86_64.exe",
-      "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-windows-x86_64.exe",
-      "format": "binary",
-      "sha256": "2c2f95254e633991da1a0440b20fca785987b7b574dacaa3f18ad3f49a7f4080"
-    },
-    "windows-aarch64": {
-      "file": "hello-windows-aarch64.exe",
-      "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-windows-aarch64.exe",
-      "format": "binary",
-      "sha256": "5414b349cb29caa40e4d170516fe59cc4d696d4ddd2afc79ffee91f1d695ef33"
+      "sha256": "5521354b5e14729af199dd4aec57cb2cbdc2fe56120d6729151e59c0fc9270a7"
     },
     "macos-x86_64": {
       "file": "hello-macos-x86_64",
       "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-macos-x86_64",
       "format": "binary",
-      "sha256": "e7041176f070c1b19a65b0efa96ac06f77f0b8bf1226842fb4a3aa103a2bc09b"
+      "sha256": "f4b599cfbd5554649a85bd390ded4297a89cefd2ebd4187e0b63a77cf6ed662c"
     },
     "macos-aarch64": {
       "file": "hello-macos-aarch64",
       "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-macos-aarch64",
       "format": "binary",
-      "sha256": "1b85fc36851bfae95a16e098649d32ba198480b46d96bb67b221fe9c81ecf87c"
+      "sha256": "db75c4534a99f47fe7f90746b2dbfd6bf139e91e0ee71fc8b495456b737a951d"
+    },
+    "windows-x86_64": {
+      "file": "hello-windows-x86_64.exe",
+      "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-windows-x86_64.exe",
+      "format": "binary",
+      "sha256": "11b92e26230760f6c2d9ba2a169f08d7a580177099f773b1946420b9fad220bf"
+    },
+    "windows-aarch64": {
+      "file": "hello-windows-aarch64.exe",
+      "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-windows-aarch64.exe",
+      "format": "binary",
+      "sha256": "a6f2b009fb0878460dea7936e36e5c99066cb1feb8a9e8329160a3a41f7190ba"
     }
   }
 }
