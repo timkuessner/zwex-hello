@@ -180,4 +180,4 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "Release ${GITHUB_REF_NAME}" \
-            --generate-notess
+            --generate-notes
