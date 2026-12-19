@@ -13,8 +13,9 @@ defaults:
     shell: bash
 
 env:
-  TOOL_NAME: hello
+  TOOL_NAME: hello^
   TOOL_DESCRIPTION: "Test tool: prints hello and its arguments"
+  TOOL_LICENSE: "MIT"
 
 jobs:
   build:
@@ -28,32 +29,21 @@ jobs:
           - runner: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             platform: linux-x86_64
-            asset: hello-linux-x86_64
-
           - runner: ubuntu-22.04-arm
             target: aarch64-unknown-linux-gnu
             platform: linux-aarch64
-            asset: hello-linux-aarch64
-
           - runner: windows-2022
             target: x86_64-pc-windows-msvc
             platform: windows-x86_64
-            asset: hello-windows-x86_64.exe
-
           - runner: windows-11-arm
             target: aarch64-pc-windows-msvc
             platform: windows-aarch64
-            asset: hello-windows-aarch64.exe
-
           - runner: macos-15-intel
             target: x86_64-apple-darwin
             platform: macos-x86_64
-            asset: hello-macos-x86_64
-
           - runner: macos-15
             target: aarch64-apple-darwin
             platform: macos-aarch64
-            asset: hello-macos-aarch64
 
     steps:
       - uses: actions/checkout@v7
@@ -67,7 +57,7 @@ jobs:
       - name: Build
         env:
           TARGET: ${{ matrix.target }}
-          ASSET: ${{ matrix.asset }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
 
@@ -78,15 +68,20 @@ jobs:
 
           cargo build --release --target "$TARGET"
 
+          ASSET="$TOOL_NAME-$PLATFORM"
+          case "$PLATFORM" in
+            windows*) ASSET="$ASSET.exe" ;;
+          esac
+
           mkdir -p dist
           SOURCE="target/$TARGET/release/$TOOL_NAME"
-          if [[ "$ASSET" == *.exe ]]; then SOURCE="$SOURCE.exe"; fi
+          if [[ "$PLATFORM" == windows* ]]; then SOURCE="$SOURCE.exe"; fi
           cp "$SOURCE" "dist/$ASSET"
 
       - uses: actions/upload-artifact@v7
         with:
           name: tool-${{ matrix.platform }}
-          path: dist/${{ matrix.asset }}
+          path: dist/
           if-no-files-found: error
           retention-days: 7
 
@@ -114,32 +109,48 @@ jobs:
           ARTIFACTS='{}'
 
           add_artifact() {
-            local hash
-            hash="$(sha256sum "dist/$2" | awk '{print $1}')"
-            ARTIFACTS="$(jq --arg p "$1" --arg f "$2" --arg h "$hash" \
-              --arg u "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$2" \
+            local hash asset
+            asset="$TOOL_NAME-$2"
+            hash="$(sha256sum "dist/$asset" | awk '{print $1}')"
+            ARTIFACTS="$(jq --arg p "$1" --arg f "$asset" --arg h "$hash" \
+              --arg u "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$asset" \
               '. + {($p): {file: $f, url: $u, format: "binary", sha256: $h}}' <<< "$ARTIFACTS")"
           }
 
-          add_artifact linux-x86_64 hello-linux-x86_64
-          add_artifact linux-aarch64 hello-linux-aarch64
-          add_artifact windows-x86_64 hello-windows-x86_64.exe
-          add_artifact windows-aarch64 hello-windows-aarch64.exe
-          add_artifact macos-x86_64 hello-macos-x86_64
-          add_artifact macos-aarch64 hello-macos-aarch64
+          for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64; do
+            add_artifact "$p" "$p"
+          done
+          for p in windows-x86_64 windows-aarch64; do
+            add_artifact "$p" "$p.exe"
+          done
 
-          jq -n \
-            --arg name "$TOOL_NAME" \
-            --arg version "$VERSION" \
-            --arg description "$TOOL_DESCRIPTION" \
-            --argjson artifacts "$ARTIFACTS" \
-            '{schema: 1,
-              name: $name,
-              version: $version,
-              description: $description,
-              license: "MIT",
-              entrypoint: {runtime: "native", path: $name},
-              artifacts: $artifacts}' > zwex.json
+          if [[ -n "$TOOL_LICENSE" ]]; then
+            jq -n \
+              --arg name "$TOOL_NAME" \
+              --arg version "$VERSION" \
+              --arg description "$TOOL_DESCRIPTION" \
+              --arg license "$TOOL_LICENSE" \
+              --argjson artifacts "$ARTIFACTS" \
+              '{schema: 1,
+                name: $name,
+                version: $version,
+                description: $description,
+                license: $license,
+                entrypoint: {runtime: "native", path: $name},
+                artifacts: $artifacts}' > zwex.json
+          else
+            jq -n \
+              --arg name "$TOOL_NAME" \
+              --arg version "$VERSION" \
+              --arg description "$TOOL_DESCRIPTION" \
+              --argjson artifacts "$ARTIFACTS" \
+              '{schema: 1,
+                name: $name,
+                version: $version,
+                description: $description,
+                entrypoint: {runtime: "native", path: $name},
+                artifacts: $artifacts}' > zwex.json
+          fi
 
           cat zwex.json
 
@@ -151,7 +162,7 @@ jobs:
           git config user.email "actions@github.com"
 
           git add zwex.json
-          git commit -m "Update zwex.json for ${GITHUB_REF_NAME}"
+          git commit --allow-empty -m "Update zwex.json for ${GITHUB_REF_NAME}"
 
           git tag -f "$GITHUB_REF_NAME"
 
@@ -163,6 +174,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release delete "$GITHUB_REF_NAME" --yes
+          fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "Release ${GITHUB_REF_NAME}" \
-            --generate-notes
+            --generate-notess
