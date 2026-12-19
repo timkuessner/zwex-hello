@@ -37,13 +37,13 @@
       "file": "hello-windows-x86_64.exe",
       "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-windows-x86_64.exe",
       "format": "binary",
-      "sha256": "11b92e26230760f6c2d9ba2a169f08d7a580177099f773b1946420b9fad220bf"
+      "sha256": "e623457f6b36ae31ee1a1430eaded7e804f8521e149dec39f991bb52d9408b0c"
     },
     "windows-aarch64": {
       "file": "hello-windows-aarch64.exe",
       "url": "https://github.com/timkuessner/zwex-hello/releases/download/v0.1.1/hello-windows-aarch64.exe",
       "format": "binary",
-      "sha256": "a6f2b009fb0878460dea7936e36e5c99066cb1feb8a9e8329160a3a41f7190ba"
+      "sha256": "b5af44b505ff82b86e6913aad56d7a95bf0e93d07d6d1e5f8086a407ad96fa83"
     }
   }
 }
